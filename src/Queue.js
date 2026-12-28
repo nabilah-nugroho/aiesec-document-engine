@@ -11,24 +11,19 @@ function queueDocuments_(requestId) { // call inside a lock
   })));
 }
 
-function processQueue() {
-  const props = PropertiesService.getScriptProperties(), started = Date.now();
-  const mine = withLock_(() => {
-    if (Number(props.getProperty('WORKER_LEASE') || 0) > Date.now()) return false;
-    props.setProperty('WORKER_LEASE', String(Date.now() + LEASE_MS));
-    return true;
-  });
-  if (!mine) return;
-  try {
+/** Triggers pass an event. Running it from the menu passes nothing, which forces a fresh look at every approval sheet. */
+function processQueue(e) {
+  const started = Date.now();
+  withWorker_(() => {
+    try { syncAccess_(started); syncApprovals_(!e); }
+    catch (err) { log_('system', 'APPROVAL_SYNC_FAILED', '', '', String(err.message || err)); } // never blocks approved work
     const requests = {};
     rows_('Requests').forEach(r => { requests[r['Request ID']] = r; });
     const queue = rows_('Register').filter(d => d['Status'] === 'QUEUED');
     for (const doc of queue) {
-      if (Date.now() - started > RUN_BUDGET_MS) return; // the next run carries on
+      if (Date.now() - started > RUN_BUDGET_MS) break; // the next run carries on; finished requests are still sent
       makeDocument_(doc, requests[doc['Request ID']]);
     }
     deliverFinished_();
-  } finally {
-    props.deleteProperty('WORKER_LEASE');
-  }
+  });
 }

@@ -3,12 +3,15 @@
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Document Engine')
     .addItem('Rebuild form from sheets', 'rebuildForm')
-    .addItem('Process queue now', 'processQueue')
+    .addItem('Check approvals and process queue now', 'runNow')
+    .addItem('Create or update approval sheets', 'setupApprovalSheets')
     .addItem('Import missed form responses', 'importMissedResponses')
     .addItem('Retry failed documents', 'retryFailed')
     .addItem('Void selected Register row', 'voidSelected')
     .addToUi();
 }
+
+function runNow() { processQueue(); }
 
 function setup() {
   const props = PropertiesService.getScriptProperties();
@@ -23,6 +26,8 @@ function setup() {
     sh.setFrozenRows(1);
   });
 
+  repairHeaders_();
+
   const me = Session.getEffectiveUser().getEmail();
   let rootId = props.getProperty('ROOT_ID');
   if (!rootId) {
@@ -33,12 +38,12 @@ function setup() {
   seed_('Settings', [
     ['ADMIN_EMAIL', me, 'Gets failure alerts, and approves when an LC has no other approver'],
     ['FORM_URL', '', 'Filled in by setup. This is the link to share with members'],
-    ['WEB_APP_URL', '', 'Paste the web app URL (ends in /exec). Approval links need it'],
+    ['ADMIN_APPROVAL_SHEET', '', 'Filled in by the script. Requests that an LC cannot decide itself'],
     ['ALLOW_SELF_APPROVAL', 'NO', 'YES lets a requester approve their own document. Testing only'],
     ['MAX_ATTACHMENTS', '10', 'Above this many documents, send a Drive folder link instead of attachments'],
     ['DUPLICATE_HOURS', '24', 'Block an identical request sent again within this many hours']
   ]);
-  seed_('LCs', [['Surabaya', 'SBY', me, ''], ['Bandung', 'BDG', me, ''], ['Binus', 'BINUS', me, '']]);
+  seed_('LCs', [['Surabaya', 'SBY'], ['Bandung', 'BDG'], ['Binus', 'BINUS']]);
   seed_('Departments', ['TM', 'TM.SLS', 'TM.JA', 'TM.NLC', 'FGL', 'ER', 'BD', 'BM', 'iGV', 'oGV', 'oGT', 'EwA', 'EwA.GV', 'EwA.YEP', 'EwA.YT'].map(d => [d]));
   seed_('LetterTypes', [
     ['Acceptance Letter', 'LA', 'NEVER'], ['Acknowledgement Letter', 'AL', 'NEVER'], ['Addendum', 'LOA.A', 'ALWAYS'],
@@ -89,10 +94,6 @@ function setup() {
   rebuildForm();
   update_('Settings', 'Key', 'FORM_URL', { 'Value': FormApp.openById(formId).getPublishedUrl() });
 
-  ScriptApp.getProjectTriggers().filter(t => ['onFormSubmitted','processQueue'].includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('onFormSubmitted').forForm(formId).onFormSubmit().create();
-  ScriptApp.newTrigger('processQueue').timeBased().everyMinutes(1).create();
-
   ['Counters', 'AuditLog', 'Register', 'Requests'].forEach(n => {
     const sh = ss.getSheetByName(n);
     if (sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) return;
@@ -100,6 +101,14 @@ function setup() {
     p.removeEditors(p.getEditors());
     if (p.canDomainEdit()) p.setDomainEdit(false);
   });
+  setupApprovalSheets(); // also installs the triggers
   log_(me, 'SETUP', '', '', 'Setup finished');
   Logger.log('Form to share: ' + FormApp.openById(formId).getPublishedUrl());
+}
+
+function installTriggers_() {
+  const formId = PropertiesService.getScriptProperties().getProperty('FORM_ID');
+  ScriptApp.getProjectTriggers().filter(t => ['onFormSubmitted','processQueue'].includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('onFormSubmitted').forForm(formId).onFormSubmit().create();
+  ScriptApp.newTrigger('processQueue').timeBased().everyMinutes(5).create(); // new requests start at once; this picks up decisions and long batches
 }

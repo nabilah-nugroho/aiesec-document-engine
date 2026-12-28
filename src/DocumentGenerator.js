@@ -85,8 +85,12 @@ function folderFor_(request) {
   const lcCode = rows_('LCs').find(r => r['LC'] === request['LC'])['Code'];
   let f = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('ROOT_ID'));
   [lcCode, request['Signing Date'].slice(0, 4), request['Code'], request['Request ID']].forEach(n => {
-    const it = f.getFoldersByName(n);
-    f = it.hasNext() ? it.next() : f.createFolder(n);
+    f = childFolder_(f, n);
   });
   return f;
+}
+
+function childFolder_(parent, name) {
+  const it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
 }

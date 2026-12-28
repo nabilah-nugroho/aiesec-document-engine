@@ -1,6 +1,6 @@
 /**
  * AIESEC DOCUMENT ENGINE
- * Google Form -> validate -> (approve) -> number -> fill template -> PDF + DOCX -> Drive -> email -> log
+ * Google Form -> validate -> (approve in the LC's own sheet) -> number -> fill template -> PDF + DOCX -> Drive -> email -> log
  *
  * Works with the ready-made "AIESEC Document Engine" spreadsheet, or with an empty one (setup adds missing sheets).
  * FIRST RUN: choose "setup" in the toolbar and press Run. Everything else is configured in the sheets.
@@ -9,7 +9,7 @@
 
 const SHEETS = {
   Settings: ['Key', 'Value', 'What it does'],
-  LCs: ['LC', 'Code', 'Approver Emails', 'Allowed Requesters'],
+  LCs: ['LC', 'Code', 'Approver Emails', 'Allowed Requesters', 'Approval Sheet'],
   Departments: ['Dept / Project'],
   Documents: ['Document', 'Code', 'Template ID', 'Approval', 'Threshold', 'Send DOCX', 'Mode'],
   LetterTypes: ['Type of Letter', 'Code', 'Approval'],

@@ -24,10 +24,27 @@ function appendMany_(name, list) {
 
 function update_(name, idCol, id, patch) { // finds the row by ID, so sorting the sheet is safe
   const sh = book_().getSheetByName(name), values = sh.getDataRange().getValues(), head = values[0], col = head.indexOf(idCol);
-  const row = values.findIndex((v, i) => i > 0 && String(v[col]) === id);
+  const row = values.findIndex((v, i) => i > 0 && String(v[col]).trim() === String(id).trim());
   if (row === -1) throw new Error(id + ' was not found in ' + name);
   Object.keys(patch).forEach(k => sh.getRange(row + 1, head.indexOf(k) + 1).setValue(cell_(patch[k])));
 }
 
 function seed_(name, data) { if (!rows_(name).length) appendMany_(name, data.map(r => { const o = {}; SHEETS[name].forEach((h, i) => { o[h] = r[i]; }); return o; })); }
 function settings_() { const o = {}; rows_('Settings').forEach(r => { o[r['Key']] = r['Value']; }); return o; }
+
+/** Puts back missing or overwritten headings. The script finds columns by heading, so one changed cell can stop it. */
+function repairHeaders_() {
+  const scriptOnly = ['Requests', 'Register', 'Counters', 'AuditLog'];
+  Object.keys(SHEETS).forEach(name => {
+    const sh = book_().getSheetByName(name), want = SHEETS[name], fixed = [];
+    if (sh.getMaxColumns() < want.length) sh.insertColumnsAfter(sh.getMaxColumns(), want.length - sh.getMaxColumns());
+    const have = sh.getRange(1, 1, 1, want.length).getValues()[0].map(x => String(x).trim());
+    want.forEach((h, i) => {
+      if (have.indexOf(h) !== -1) return;
+      if (have[i] && scriptOnly.indexOf(name) === -1) throw new Error('Sheet ' + name + ', column ' + (i + 1) + ': the heading should be "' + h + '" but is "' + have[i] + '".');
+      sh.getRange(1, i + 1).setValue(h).setFontWeight('bold');
+      fixed.push(h);
+    });
+    if (fixed.length) { SpreadsheetApp.flush(); Logger.log('Restored headings in ' + name + ': ' + fixed.join(', ')); }
+  });
+}

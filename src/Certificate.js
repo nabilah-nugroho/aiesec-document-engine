@@ -47,11 +47,14 @@ function certificateRoster_(sheet) {
   const rows=sheet.getRange(1,1,sheet.getLastRow(),2).getDisplayValues();
   const [a,b]=rows.shift().map(v=>v.trim().toLowerCase());
   if(a!=='name'||b!=='role') throw Error('Expected Name and Role in A1:B1.');
-  const RECIPIENT=[],ROLES=[];
+  const RECIPIENT=[],ROLES=[],seen=new Set();
   rows.forEach((r,i)=>{
     const [name,role]=r.map(v=>v.trim().replace(/\s+/g,' '));
     if(!name&&!role)return;
     if(!name||!role||/[{}]/.test(name+role))throw Error('Check Name and Role in row '+(i+2));
+    const key=(name+'|'+role).toLowerCase();
+    if(seen.has(key))throw Error('Row '+(i+2)+' repeats '+name+' ('+role+').');
+    seen.add(key);
     RECIPIENT.push(name); ROLES.push(role);
   });
   if(!RECIPIENT.length)throw Error('No recipients found.');

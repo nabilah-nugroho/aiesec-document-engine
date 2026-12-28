@@ -1,11 +1,6 @@
 function now_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'); }
 function clean_(s) { return String(s).replace(/\r/g, '').replace(/\{\{|\}\}/g, '').trim(); }
-function esc_(s) { return String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); }
 function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
-function page_(html) {
-  return HtmlService.createHtmlOutput('<style>body{font:16px Arial;max-width:640px;margin:32px auto;padding:0 16px}th{text-align:left;vertical-align:top;padding:6px 16px 6px 0}td{white-space:pre-wrap;padding:6px 0}button{font:inherit;padding:8px 20px}input{font:inherit;width:100%}</style>' + html).setTitle('Document approval');
-}
-
 function parseDate_(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
   if (!m) return null;

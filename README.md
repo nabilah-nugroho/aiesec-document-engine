@@ -56,7 +56,7 @@ This example produces three PDFs. The organizer gets two certificates for Dita, 
 
 - Fill in both columns for every recipient, even if the design omits `{{ROLE}}`.
 - Use rows 2–301 for up to 300 recipients. Split longer lists into separate requests.
-- Remove accidental duplicates. The engine skips empty rows but issues a certificate for every complete row, including identical rows.
+- Remove accidental duplicates. The engine skips empty rows and refuses a list where the same name and role appear twice.
 
 ### 3. Submit both links
 
@@ -106,20 +106,35 @@ clasp push
 
 1. In the test Apps Script editor, select `setup`, click **Run**, and authorize access. Run it once for a new installation. It creates the spreadsheet tabs, templates, form, and triggers.
 2. Reload the spreadsheet. Find `FORM_URL` in `Settings` and check the available LCs and departments.
-3. In the Google Forms editor, select **Settings → Responses → Collect email addresses → Verified**. The engine uses this email to check file ownership. Check the setting again after rebuilding the form.
-4. Submit a **Certificate** request using your own email and two fictional recipients. This test works without a web app deployment.
-5. Look for one row in `Requests` and two rows in `Register`. Wait for the scheduled run or choose **Document Engine → Process queue now**. Check that both PDFs have distinct numbers and the correct roles, and that the original slide is unchanged.
+3. In the Google Forms editor, select **Settings → Responses → Collect email addresses → Verified**. `rebuildForm` sets this for you, but check it once. The engine uses this email to check file ownership and to prevent self-approval.
+4. Submit a **Certificate** request using your own email and two fictional recipients.
+5. Look for one row in `Requests` and two rows in `Register`. Wait for the scheduled run or choose **Document Engine → Check approvals and process queue now**. Check that both PDFs have distinct numbers and the correct roles, and that the original slide is unchanged.
 
 ### Upgrade an existing form
 
 If the form still asks for **Recipient names** and **Recipient role**, finish outstanding certificate requests, pause submissions, and back up the form and spreadsheet. Run `migrateCertificateForm()` once to replace the two questions with link fields. Running `setup()` again would rebuild all form questions.
+
+### Upgrade to approval sheets
+
+If the project still approves requests through emailed links, push this version and run `setupApprovalSheets()` once. It restores missing headings, adds `LCs → Approval Sheet`, creates one file per LC plus an admin file, shares them, and reinstalls the triggers. If the log says it is not finished, run it again. Requests that are already waiting move to the new sheets automatically. Then archive the old web app under **Deploy → Manage deployments**.
+
+## How approvals work
+
+1. A request that needs approval is added to the LC's own spreadsheet file, and the approvers get an email with its link.
+2. The approver chooses `APPROVE` or `REJECT` on that row. A rejection needs a reason.
+3. The engine checks for decisions every 5 minutes, locks the row, and creates the document or notifies the requester.
+
+- **Access:** each file is shared only with the addresses in `LCs → Approver Emails` and `ADMIN_EMAIL`. Edit those cells and sharing follows within 5 minutes, including removals. Use Google account addresses.
+- **Admin file:** requests go to `Settings → ADMIN_APPROVAL_SHEET` when the LC has no approver, or when the requester is one of its approvers.
+- **The LC file is an inbox, not the record.** Only Decision and Reason are editable and read back. Documents are made from `Requests`.
+- **The engine records which sheet decided, not which person.** Use one approver per LC, or check the file's version history.
 
 ## Admin guide
 
 | What you need | Where to look |
 |---|---|
 | Admin email, form URL, attachment limit | `Settings` |
-| Approvers and allowed requesters | `LCs` |
+| Approvers, allowed requesters, and approval sheet links | `LCs` |
 | Departments, letter types, and form questions | `Departments`, `LetterTypes`, `Fields` |
 | Templates, approval rules, and output formats | `Documents`. Certificates use the Slides link from each submission. |
 | Request status and reason | `Requests` → Status and Reason |
@@ -132,15 +147,14 @@ If the form still asks for **Recipient names** and **Recipient role**, finish ou
 |---|---|
 | `INVALID` | Read Reason. Check file ownership, copy permissions, the tab name, and required placeholders. Correct the issue and resubmit. |
 | `DUPLICATE` | Find the original request ID in Reason and check its status. |
-| `PENDING_APPROVAL` | Ask the LC approver to check their inbox. |
-| `QUEUED` | Check the `processQueue` trigger. It is scheduled to run every minute. |
+| `PENDING_APPROVAL` | Ask the approver to open their approval sheet. If Reason shows a problem, fix that first. |
+| `QUEUED` | Check the `processQueue` trigger. It runs on each submission and every 5 minutes. |
 | `FAILED` | Read Error in Register. Fix the cause, then choose **Document Engine → Retry failed documents** to reuse assigned numbers. |
 | `DELIVERED` | Ask the requester to check their inbox and spam folder. |
 
 ### Before using real data
 
-- For approvals, configure approver emails in `LCs` and enter the deployed web app URL ending in `/exec` under `Settings → WEB_APP_URL`.
-- **Anyone with a valid approval link can make a decision.** The current implementation does not verify the identity of the person opening the link. The manifest specifies anonymous access and execution as the deploying user. Review these settings with your admin before deployment. Keep approval links private.
+- Enter approver emails in `LCs` and check who can open each approval sheet.
 - Restrict the engine spreadsheet to trusted admins. Recipient data stays in `Requests`. The automation account keeps a private copy named `Certificate template REQ-...` in My Drive. Once reviews and retries are complete, remove copies according to the LC’s retention policy.
 
 ## Code map

@@ -36,6 +36,8 @@ function rebuildForm() {
     return picker.createChoice(d['Document'], page);
   });
   picker.setChoices(choices);
+  try { form.setEmailCollectionType(FormApp.EmailCollectionType.VERIFIED); } // ownership and self-approval checks rely on this
+  catch (err) { Logger.log('Set Settings > Responses > Collect email addresses to Verified yourself: ' + err.message); }
   try { if (!form.isPublished()) form.setPublished(true); } // newer forms start unpublished
   catch (err) { Logger.log('Open the form and press Publish yourself: ' + err.message); }
 }

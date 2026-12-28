@@ -1,4 +1,3 @@
-function webAppUrl_(cfg) { return /^https:\/\/script\.google\.com\/.+\/exec$/.test(cfg.WEB_APP_URL) ? cfg.WEB_APP_URL : ''; }
 function emails_(s) { return String(s || '').toLowerCase().split(/[,;\s]+/).filter(String); }
 
 function withLock_(fn) {
@@ -18,3 +17,14 @@ function mail_(to, subject, body) {
   catch (err) { log_('system', 'EMAIL_FAILED', '', '', subject + ': ' + err.message); }
 }
 
+/** Lets one worker run at a time. Returns false if another one is busy. */
+function withWorker_(fn) {
+  const props = PropertiesService.getScriptProperties();
+  const mine = withLock_(() => {
+    if (Number(props.getProperty('WORKER_LEASE') || 0) > Date.now()) return false;
+    props.setProperty('WORKER_LEASE', String(Date.now() + LEASE_MS));
+    return true;
+  });
+  if (!mine) return false;
+  try { fn(); return true; } finally { props.deleteProperty('WORKER_LEASE'); }
+}
