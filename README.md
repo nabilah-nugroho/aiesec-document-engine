@@ -1,50 +1,50 @@
 # AIESEC Document Engine
 
-Tim LC bisa mengajukan surat, invoice, atau sertifikat lewat satu Google Form. Engine memeriksa data, meminta persetujuan jika perlu, memberi nomor, lalu mengirim hasilnya ke email pengaju.
+Local committees (LCs) use one Google Form to request letters, invoices, and certificates. The engine checks each request, routes it for approval when needed, assigns document numbers, and emails the results to the requester.
 
-**Contoh** — Panitia mengirim satu desain Google Slides dan daftar 30 peserta. Engine membuat 30 PDF dengan nama, peran, dan nomor masing-masing. Panitia menerima satu tautan folder Drive dan membagikan sertifikat kepada peserta.
+**Example** — An event organizer submits a Google Slides design and a Google Sheet with 30 participants. The engine creates 30 numbered PDFs, each with the correct name and role. The organizer receives a Drive folder link and distributes the certificates to participants.
 
-| Saya ingin… | Mulai di sini |
+| I want to… | Start here |
 |---|---|
-| Membuat sertifikat untuk acara | [Panduan panitia](#panduan-panitia) |
-| Mencoba engine di akun sendiri | [Setup untuk developer](#setup-untuk-developer) |
-| Mengecek pengajuan yang bermasalah | [Panduan admin](#panduan-admin) |
-| Mengubah kode | [Peta kode](#peta-kode) |
+| Request certificates for an event | [Organizer guide](#organizer-guide) |
+| Run the engine in a test project | [Developer setup](#developer-setup) |
+| Check a request or fix a failed job | [Admin guide](#admin-guide) |
+| Find the code for a feature | [Code map](#code-map) |
 
-## Alur dokumen
+## Supported documents
 
-| Jenis di Form | Persetujuan awal | Hasil |
+| Form option | Default approval rule | Output |
 |---|---|---|
-| LoA | Selalu | PDF dan DOCX |
-| Invoice | Jika total **lebih dari** Rp1.000.000 | PDF dan DOCX |
-| Certificate | Otomatis setelah validasi | Satu PDF per baris peserta |
-| Other letter | Sesuai jenis di tab `LetterTypes` | PDF dan DOCX |
+| LoA | Always requires approval | PDF and DOCX |
+| Invoice | Requires approval only when the total exceeds IDR 1,000,000 | PDF and DOCX |
+| Certificate | No approval required | One PDF per recipient row |
+| Other letter | Depends on the selected letter type | PDF and DOCX |
 
-Admin dapat mengubah aturan awal di tab `Documents` dan `LetterTypes`. Pengajuan yang tidak valid tidak memakai nomor dokumen.
+Admins can adjust these rules in the `Documents` and `LetterTypes` tabs. Invalid requests do not use a document number.
 
-## Panduan panitia
+## Organizer guide
 
-### 1. Siapkan desain di Google Slides
+### 1. Prepare your Google Slides template
 
-Gunakan **satu slide**. Kalau desain dibuat di Canva, ekspor sebagai PNG tanpa nama dan nomor, lalu pasang sebagai latar slide. Tambahkan kotak teks biasa di atasnya. Jangan gabungkan objek dalam grup atau gunakan tabel.
+Use **one slide**. If you designed the certificate in Canva, export it as a PNG without the recipient name or certificate number. Set the PNG as the slide background, then add separate text boxes for the values that change.
 
-Ketik penanda berikut persis seperti contoh. Engine akan mengganti teksnya pada salinan desain.
+Copy the placeholders exactly as shown. Keep text boxes ungrouped and avoid tables. The engine replaces the placeholders in a copy of your slide, leaving the original unchanged.
 
-| Penanda | Diisi dengan |
+| Placeholder | What appears on the certificate |
 |---|---|
-| `{{RECIPIENT}}` **wajib** | Nama peserta |
-| `{{NUMBER}}` **wajib** | Nomor sertifikat otomatis |
-| `{{ROLE}}` | Peran peserta |
-| `{{EVENT_NAME}}` | Nama acara |
-| `{{EVENT_DATE}}` atau `{{EVENT_DATE_ID}}` | Tanggal acara dalam bahasa Inggris atau Indonesia |
-| `{{SIGNING_DATE}}` atau `{{SIGNING_DATE_ID}}` | Tanggal tanda tangan dalam bahasa Inggris atau Indonesia |
-| `{{LC}}`, `{{DEPT}}`, `{{PIC}}` | LC, departemen atau proyek, dan penanggung jawab |
+| `{{RECIPIENT}}` **Required** | Recipient name |
+| `{{NUMBER}}` **Required** | Automatically assigned certificate number |
+| `{{ROLE}}` | Recipient role |
+| `{{EVENT_NAME}}` | Event name |
+| `{{EVENT_DATE}}` or `{{EVENT_DATE_ID}}` | Event date in English or Indonesian |
+| `{{SIGNING_DATE}}` or `{{SIGNING_DATE_ID}}` | Signing date in English or Indonesian |
+| `{{LC}}`, `{{DEPT}}`, `{{PIC}}` | Local committee, department or project, and person in charge |
 
-Sisakan ruang untuk nama terpanjang. Teks yang sudah menyatu dengan gambar tidak bisa diganti.
+Leave enough room for the longest name. The engine cannot replace text embedded in an image.
 
-### 2. Siapkan daftar di Google Sheets
+### 2. Prepare your Google Sheet
 
-Beri nama tab **Recipients**. Isi judul kolom di A1 dan B1 seperti contoh berikut.
+Name the tab **Recipients**. Enter `Name` in A1 and `Role` in B1.
 
 | Name | Role |
 |---|---|
@@ -52,28 +52,30 @@ Beri nama tab **Recipients**. Isi judul kolom di A1 dan B1 seperti contoh beriku
 | Raka Aditya | Participant |
 | Dita Putri | Committee |
 
-Contoh ini menghasilkan tiga PDF. Setiap baris yang terisi harus memiliki nama dan peran, meskipun desain tidak memakai `{{ROLE}}`. Baris kosong dilewati. Periksa duplikat karena dua baris identik juga menghasilkan dua sertifikat.
+This example produces three PDFs. The organizer gets two certificates for Dita, one for each role.
 
-Gunakan baris 2 sampai 301 untuk maksimal 300 peserta. Jika data terlalu panjang, bagi daftar menjadi beberapa pengajuan.
+- Fill in both columns for every recipient, even if the design omits `{{ROLE}}`.
+- Use rows 2–301 for up to 300 recipients. Split longer lists into separate requests.
+- Remove accidental duplicates. The engine skips empty rows but issues a certificate for every complete row, including identical rows.
 
-### 3. Kirim dua tautan lewat Form
+### 3. Submit both links
 
-1. Gunakan akun Google yang memiliki kedua file di My Drive. Untuk file milik tim, buat salinan sendiri terlebih dahulu.
-2. Bagikan kedua file kepada akun Google yang menjalankan otomatisasi. Minta alamatnya dari admin LC. Beri akses **Viewer** dan izinkan penyalinan Slides.
-3. Buka Form dari admin, isi data LC, departemen, PIC, dan tanggal tanda tangan. Pilih **Certificate**.
-4. Tempel tautan Slides di **Certificate template** dan tautan Sheets di **Recipient data**. Isi nama dan tanggal acara, lalu kirim.
+1. Sign in with the Google account that owns both files in My Drive. For team-owned files, make your own copies first.
+2. Ask your LC admin for the automation account’s email address. Share both files with that account as a **Viewer** and allow copying of the Slides template.
+3. Open the request form. Enter your LC, department or project, person in charge, and signing date. Select **Certificate**.
+4. Paste the Slides link into **Certificate template** and the Sheets link into **Recipient data**. Enter the event name and date, then submit.
 
-Engine menyimpan daftar peserta dan salinan template saat pengajuan diterima. Perubahan pada file asli setelah itu tidak memperbarui antrean. Hubungi admin sebelum mengirim ulang agar nomor tidak terbit dua kali.
+The engine saves the recipient list and a private template copy when it accepts the request. Later edits to your originals will not change queued certificates. Contact your admin before resubmitting a correction to avoid issuing duplicate numbers.
 
-**Penerima email adalah pengaju.** Secara default, sampai 10 dokumen dikirim sebagai lampiran. Di atas itu, pengaju menerima tautan folder Drive.
+**Delivery goes to the requester.** By default, the engine emails up to 10 documents as attachments. For larger batches, it sends a Drive folder link. The requester distributes the PDFs to participants.
 
-## Setup untuk developer
+## Developer setup
 
-Gunakan spreadsheet kosong dan project Apps Script khusus pengujian. Siapkan Git, Node.js, dan akun Google. Aktifkan [Google Apps Script API](https://script.google.com/home/usersettings).
+Use an empty Google Sheet and a separate Apps Script project for testing. You’ll need Git, Node.js, and a Google account. Enable the [Google Apps Script API](https://script.google.com/home/usersettings).
 
-### 1. Siapkan repo lokal
+### 1. Get the code
 
-Jika repo sudah ada, buka foldernya dan lewati dua perintah pertama. Instal clasp hanya jika belum tersedia.
+If you already have the repository, open its folder and skip the first two commands. Install clasp only if it is missing.
 
 ```powershell
 git clone https://github.com/nabilah-nugroho/aiesec-document-engine.git
@@ -82,73 +84,77 @@ npm install -g @google/clasp
 clasp login
 ```
 
-### 2. Hubungkan ke project pengujian
+### 2. Connect your test project
 
-Di spreadsheet kosong, buka **Extensions → Apps Script → Project Settings** dan salin **Script ID**. Di root repo, buat file lokal `.clasp.json` berisi konfigurasi berikut.
+In the empty spreadsheet, open **Extensions → Apps Script → Project Settings** and copy the **Script ID**. In the repository root, create a local `.clasp.json` file and replace the example ID with your test project’s ID.
 
 ```json
 {
-  "scriptId": "GANTI_DENGAN_SCRIPT_ID_TEST",
+  "scriptId": "YOUR_TEST_SCRIPT_ID",
   "rootDir": "src"
 }
 ```
 
-> Jika `.clasp.json` sudah ada, periksa targetnya sebelum melanjutkan. `clasp push` menulis kode ke project Google yang ditunjuk file ini. Gunakan folder repo terpisah jika konfigurasi yang ada mengarah ke project bersama. Simpan kredensial dan konfigurasi lokal di luar Git.
+> **Check the target before running clasp push.** This command writes local code to the Apps Script project specified in `.clasp.json`. If your existing configuration points to the shared project, use a separate repository folder for testing. Keep credentials and local clasp settings out of Git.
 
 ```powershell
 clasp status
 clasp push
 ```
 
-### 3. Jalankan instalasi awal
+### 3. Run your first test
 
-1. Di editor Apps Script pengujian, pilih fungsi `setup`, klik **Run**, lalu izinkan akses. Jalankan sekali pada instalasi baru. Fungsi ini membuat tab, template, Form, dan trigger.
-2. Muat ulang spreadsheet. Buka tab `Settings` untuk melihat `FORM_URL`. Periksa daftar LC dan departemen yang tersedia.
-3. Di editor Google Form, atur **Settings → Responses → Collect email addresses → Verified**. Engine menggunakan email ini untuk memeriksa pemilik file. Periksa lagi setelah Form dibangun ulang.
-4. Coba **Certificate** dengan dua baris peserta fiktif dan alamat sendiri. Pengujian ini tidak memerlukan deployment web app.
-5. Periksa satu baris di `Requests` dan dua baris di `Register`. Tunggu antrean atau pilih **Document Engine → Process queue now**. Pastikan kedua PDF memiliki nomor berbeda, peran yang benar, dan desain asli tetap utuh.
+1. In the test Apps Script editor, select `setup`, click **Run**, and authorize access. Run it once for a new installation. It creates the spreadsheet tabs, templates, form, and triggers.
+2. Reload the spreadsheet. Find `FORM_URL` in `Settings` and check the available LCs and departments.
+3. In the Google Forms editor, select **Settings → Responses → Collect email addresses → Verified**. The engine uses this email to check file ownership. Check the setting again after rebuilding the form.
+4. Submit a **Certificate** request using your own email and two fictional recipients. This test works without a web app deployment.
+5. Look for one row in `Requests` and two rows in `Register`. Wait for the scheduled run or choose **Document Engine → Process queue now**. Check that both PDFs have distinct numbers and the correct roles, and that the original slide is unchanged.
 
-**Upgrade dari Form lama** — Jika Form masih memakai kolom Recipient names dan Recipient role, selesaikan antrean sertifikat, hentikan sementara pengajuan, lalu cadangkan Form dan spreadsheet. Jalankan `migrateCertificateForm()` sekali untuk mengganti dua pertanyaan lama. Hindari menjalankan ulang `setup()` karena fungsi itu membangun ulang pertanyaan Form.
+### Upgrade an existing form
 
-## Panduan admin
+If the form still asks for **Recipient names** and **Recipient role**, finish outstanding certificate requests, pause submissions, and back up the form and spreadsheet. Run `migrateCertificateForm()` once to replace the two questions with link fields. Running `setup()` again would rebuild all form questions.
 
-| Kebutuhan | Tempat mengecek |
+## Admin guide
+
+| What you need | Where to look |
 |---|---|
-| Alamat admin, URL Form, batas lampiran | `Settings` |
-| Email approver dan pengaju yang diizinkan | `LCs` |
-| Pilihan departemen, jenis surat, dan pertanyaan | `Departments`, `LetterTypes`, `Fields` |
-| Template, aturan approval, dan format hasil | `Documents`. Certificate memakai link dari Form. |
-| Status satu pengajuan | `Requests` → Status dan Reason |
-| Nomor, file, dan error per dokumen | `Register` → Numbering, PDF, DOCX, Error |
-| Riwayat proses dan nomor terakhir | `AuditLog` dan `Counters` |
+| Admin email, form URL, attachment limit | `Settings` |
+| Approvers and allowed requesters | `LCs` |
+| Departments, letter types, and form questions | `Departments`, `LetterTypes`, `Fields` |
+| Templates, approval rules, and output formats | `Documents`. Certificates use the Slides link from each submission. |
+| Request status and reason | `Requests` → Status and Reason |
+| Document number, files, and errors | `Register` → Numbering, PDF, DOCX, Error |
+| Activity history and latest document numbers | `AuditLog` and `Counters` |
 
-### Jika proses berhenti
+### Troubleshooting
 
-| Status | Tindakan |
+| Status | Next step |
 |---|---|
-| `INVALID` | Baca Reason. Periksa pemilik file, izin salin, nama tab, dan penanda wajib. Setelah diperbaiki, kirim ulang. |
-| `DUPLICATE` | Cari ID pengajuan pertama di Reason dan cek statusnya. |
-| `PENDING_APPROVAL` | Minta approver LC memeriksa emailnya. |
-| `QUEUED` | Periksa trigger `processQueue` yang dijadwalkan tiap menit. |
-| `FAILED` | Periksa Error di Register. Setelah penyebabnya diperbaiki, pilih **Document Engine → Retry failed documents** untuk memakai kembali nomor yang sudah terbit. |
-| `DELIVERED` | Periksa inbox dan spam akun pengaju. |
+| `INVALID` | Read Reason. Check file ownership, copy permissions, the tab name, and required placeholders. Correct the issue and resubmit. |
+| `DUPLICATE` | Find the original request ID in Reason and check its status. |
+| `PENDING_APPROVAL` | Ask the LC approver to check their inbox. |
+| `QUEUED` | Check the `processQueue` trigger. It is scheduled to run every minute. |
+| `FAILED` | Read Error in Register. Fix the cause, then choose **Document Engine → Retry failed documents** to reuse assigned numbers. |
+| `DELIVERED` | Ask the requester to check their inbox and spam folder. |
 
-### Sebelum dipakai bersama
+### Before using real data
 
-- Untuk dokumen yang memerlukan approval, isi email approver di `LCs` dan URL web app berakhiran `/exec` di `Settings → WEB_APP_URL`.
-- **Tautan approval memberi akses untuk mengambil keputusan.** Versi ini belum memverifikasi identitas orang yang membuka tautan. Manifest mengatur akses anonim dan eksekusi sebagai pemilik deployment. Tinjau pengaturan ini bersama admin sebelum deployment untuk data nyata. Jangan teruskan tautan approval.
-- Batasi akses spreadsheet engine kepada admin tepercaya. Data peserta tersimpan di `Requests`. Salinan template bernama `Certificate template REQ-...` tersimpan di My Drive akun otomatisasi. Bersihkan sesuai kebijakan LC setelah proses pemeriksaan dan retry selesai.
+- For approvals, configure approver emails in `LCs` and enter the deployed web app URL ending in `/exec` under `Settings → WEB_APP_URL`.
+- **Anyone with a valid approval link can make a decision.** The current implementation does not verify the identity of the person opening the link. The manifest specifies anonymous access and execution as the deploying user. Review these settings with your admin before deployment. Keep approval links private.
+- Restrict the engine spreadsheet to trusted admins. Recipient data stays in `Requests`. The automation account keeps a private copy named `Certificate template REQ-...` in My Drive. Once reviews and retries are complete, remove copies according to the LC’s retention policy.
 
-## Peta kode
+## Code map
 
-Semua modul berada di [src/](src/). Mulai dari file yang sesuai dengan perubahan yang ingin dibuat.
+All modules live in [src/](src/). Start with the files for the feature you want to change.
 
-| Bagian | File |
+| Responsibility | Files |
 |---|---|
-| Konfigurasi dan instalasi | [Config.js](src/Config.js), [Setup.js](src/Setup.js) |
-| Pertanyaan dan respons Form | [Form.js](src/Form.js), [Intake.js](src/Intake.js) |
-| Validasi dan keputusan | [Validation.js](src/Validation.js), [Approval.js](src/Approval.js) |
-| Template Slides dan daftar peserta | [Certificate.js](src/Certificate.js) |
-| Antrean dan penomoran | [Queue.js](src/Queue.js), [Numbering.js](src/Numbering.js) |
-| Template awal, pembuatan file, dan email | [StarterTemplates.js](src/StarterTemplates.js), [DocumentGenerator.js](src/DocumentGenerator.js), [Delivery.js](src/Delivery.js) |
-| Operasi admin, penyimpanan, dan fungsi pendukung | [Admin.js](src/Admin.js), [SheetStore.js](src/SheetStore.js), [Runtime.js](src/Runtime.js), [Utils.js](src/Utils.js) |
+| Configuration and installation | [Config.js](src/Config.js), [Setup.js](src/Setup.js) |
+| Form questions and submissions | [Form.js](src/Form.js), [Intake.js](src/Intake.js) |
+| Validation and approval | [Validation.js](src/Validation.js), [Approval.js](src/Approval.js) |
+| Slides templates and recipient lists | [Certificate.js](src/Certificate.js) |
+| Queue processing and document numbers | [Queue.js](src/Queue.js), [Numbering.js](src/Numbering.js) |
+| Default templates, file generation, and delivery | [StarterTemplates.js](src/StarterTemplates.js), [DocumentGenerator.js](src/DocumentGenerator.js), [Delivery.js](src/Delivery.js) |
+| Admin actions, spreadsheet access, and helpers | [Admin.js](src/Admin.js), [SheetStore.js](src/SheetStore.js), [Runtime.js](src/Runtime.js), [Utils.js](src/Utils.js) |
+
+
