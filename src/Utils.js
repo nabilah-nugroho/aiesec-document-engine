@@ -1,5 +1,5 @@
 function now_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'); }
-function clean_(s) { return String(s).replace(/\r/g, '').replace(/\{\{|\}\}/g, '').trim(); }
+function clean_(s) { return String(s).replace(/\r/g, '').replace(/<<|>>|\{\{|\}\}/g, '').trim(); }
 function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
 function parseDate_(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));

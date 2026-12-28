@@ -52,14 +52,15 @@ function fillTemplate_(docId, values) {
     Object.keys(values).forEach(key => {
       const value = String(values[key]) || ' ';
       let hit;
-      while ((hit = part.findText('\\{\\{' + key + '\\}\\}'))) {
+      const pattern = '<<' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '>>'; // findText takes a regex
+      while ((hit = part.findText(pattern))) {
         const text = hit.getElement().asText(), start = hit.getStartOffset(), end = hit.getEndOffsetInclusive();
         text.insertText(end + 1, value); // keeps the placeholder's formatting
         text.deleteText(start, end);
       }
     });
   });
-  const left = parts.map(p => p.getText()).join('\n').match(/\{\{[^}]*\}\}/g);
+  const left = parts.map(p => p.getText()).join('\n').match(/<<[^<>]*>>|\{\{[^}]*\}\}/g);
   if (left) throw new Error('The template has placeholders with no matching field: ' + left.filter((x, i) => left.indexOf(x) === i).join(', '));
   doc.saveAndClose();
 }

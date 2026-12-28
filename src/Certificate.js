@@ -2,7 +2,7 @@
 function certificateFields_() {
   return [
     ['Certificate','Certificate template (Google Slides URL)','SLIDES_URL','TEXT','YES',
-      'One slide with {{RECIPIENT}} and {{NUMBER}}. Use your own file and share it with the automation account (viewer, copying enabled).'],
+      'One slide with <<RECIPIENT>> and <<NUMBER>>. Use your own file and share it with the automation account (viewer, copying enabled).'],
     ['Certificate','Recipient data (Google Sheets URL)','SHEETS_URL','TEXT','YES',
       'Share your own spreadsheet with the automation account. Tab Recipients: Name | Role in A1:B1. Up to 300 rows.']
   ];
@@ -51,7 +51,7 @@ function certificateRoster_(sheet) {
   rows.forEach((r,i)=>{
     const [name,role]=r.map(v=>v.trim().replace(/\s+/g,' '));
     if(!name&&!role)return;
-    if(!name||!role||/[{}]/.test(name+role))throw Error('Check Name and Role in row '+(i+2));
+    if(!name||!role||/<<|>>|[{}]/.test(name+role))throw Error('Check Name and Role in row '+(i+2));
     const key=(name+'|'+role).toLowerCase();
     if(seen.has(key))throw Error('Row '+(i+2)+' repeats '+name+' ('+role+').');
     seen.add(key);
@@ -104,17 +104,17 @@ function checkCertificateSlide_(deck) {
     throw Error('Use an image background and ungrouped text boxes only.');
   const content = slides[0].getShapes().map(s=>s.getText().asString()).join('\n');
   const allowed = ['RECIPIENT','NUMBER','ROLE','EVENT_NAME','EVENT_DATE','SIGNING_DATE','LC','DEPT','PIC','EVENT_DATE_ID','SIGNING_DATE_ID'];
-  if (/[{}]/.test(content.replace(/\{\{[A-Z_]+\}\}/g,''))) throw Error('Malformed placeholder');
-  for (const key of ['RECIPIENT','NUMBER']) if (!content.includes('{{'+key+'}}')) throw Error('Missing {{'+key+'}}');
-  for (const tag of content.match(/\{\{[^{}]*\}\}/g)||[]) if (!allowed.includes(tag.slice(2,-2))) throw Error('Unsupported placeholder '+tag);
+  if (/<<|>>|\{\{|\}\}/.test(content.replace(/<<[A-Z_]+>>/g,''))) throw Error('Malformed placeholder');
+  for (const key of ['RECIPIENT','NUMBER']) if (!content.includes('<<'+key+'>>')) throw Error('Missing <<'+key+'>>');
+  for (const tag of content.match(/<<[^<>]*>>/g)||[]) if (!allowed.includes(tag.slice(2,-2))) throw Error('Unsupported placeholder '+tag);
 }
 
 function fillCertificate_(id,values) {
   const deck=SlidesApp.openById(id);
   checkCertificateSlide_(deck);
   Object.keys(values).forEach(k=>{
-    deck.replaceAllText('{{'+k+'}}',clean_(values[k]),true);
+    deck.replaceAllText('<<'+k+'>>',clean_(values[k]),true);
   });
-  if (deck.getSlides()[0].getShapes().some(s=>s.getText().asString().includes('{{'))) throw Error('Unresolved placeholder');
+  if (deck.getSlides()[0].getShapes().some(s=>s.getText().asString().includes('<<'))) throw Error('Unresolved placeholder');
   deck.saveAndClose();
 }

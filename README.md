@@ -32,13 +32,13 @@ Copy the placeholders exactly as shown. Keep text boxes ungrouped and avoid tabl
 
 | Placeholder | What appears on the certificate |
 |---|---|
-| `{{RECIPIENT}}` **Required** | Recipient name |
-| `{{NUMBER}}` **Required** | Automatically assigned certificate number |
-| `{{ROLE}}` | Recipient role |
-| `{{EVENT_NAME}}` | Event name |
-| `{{EVENT_DATE}}` or `{{EVENT_DATE_ID}}` | Event date in English or Indonesian |
-| `{{SIGNING_DATE}}` or `{{SIGNING_DATE_ID}}` | Signing date in English or Indonesian |
-| `{{LC}}`, `{{DEPT}}`, `{{PIC}}` | Local committee, department or project, and person in charge |
+| `<<RECIPIENT>>` **Required** | Recipient name |
+| `<<NUMBER>>` **Required** | Automatically assigned certificate number |
+| `<<ROLE>>` | Recipient role |
+| `<<EVENT_NAME>>` | Event name |
+| `<<EVENT_DATE>>` or `<<EVENT_DATE_ID>>` | Event date in English or Indonesian |
+| `<<SIGNING_DATE>>` or `<<SIGNING_DATE_ID>>` | Signing date in English or Indonesian |
+| `<<LC>>`, `<<DEPT>>`, `<<PIC>>` | Local committee, department or project, and person in charge |
 
 Leave enough room for the longest name. The engine cannot replace text embedded in an image.
 
@@ -54,7 +54,7 @@ Name the tab **Recipients**. Enter `Name` in A1 and `Role` in B1.
 
 This example produces three PDFs. The organizer gets two certificates for Dita, one for each role.
 
-- Fill in both columns for every recipient, even if the design omits `{{ROLE}}`.
+- Fill in both columns for every recipient, even if the design omits `<<ROLE>>`.
 - Use rows 2–301 for up to 300 recipients. Split longer lists into separate requests.
 - Remove accidental duplicates. The engine skips empty rows and refuses a list where the same name and role appear twice.
 
