@@ -19,7 +19,7 @@ function handleResponse_(response) {
   const cfg = settings_();
   const requestId = 'REQ-' + Utilities.getUuid().slice(0, 8).toUpperCase();
   const token = Utilities.getUuid() + Utilities.getUuid();
-  const contentHash = hash_(email + JSON.stringify(answers));
+  const contentHash = hash_(email + JSON.stringify(answers) + (checked.data.SLIDES_ID ? JSON.stringify(checked.data) : ''));
   let status, reason = '', approvers = [];
 
   const isNew = withLock_(() => {
@@ -39,6 +39,10 @@ function handleResponse_(response) {
       else status = 'PENDING_APPROVAL';
     } else status = 'APPROVED';
 
+    if (checked.data.SLIDES_ID && ['APPROVED','PENDING_APPROVAL'].includes(status)) {
+      try { freezeCertificate_(checked.data,requestId); }
+      catch (_) { status='INVALID'; reason='Could not copy the template. Check copying permissions and resubmit.'; }
+    }
     append_('Requests', {
       'Request ID': requestId, 'Response ID': responseId, 'Created': now_(), 'Email': email, 'LC': answers[Q.lc], 'Document': answers[Q.doc],
       'Type of Letter': checked.typeName, 'Code': checked.code, 'Dept / Project': answers[Q.dept], 'PIC': answers[Q.pic], 'Signing Date': answers[Q.date],
@@ -60,4 +64,3 @@ function handleResponse_(response) {
     mail_(email, 'Waiting for approval: ' + label, 'Your request was sent to the approver. The document and its number are created once it is approved.');
   }
 }
-

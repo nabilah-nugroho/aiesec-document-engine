@@ -47,7 +47,10 @@ function validate_(a, email) {
     } else data[key] = v;
   });
   if (!code && !errors.length) errors.push('This document type has no code. Ask the admin to set it.');
+  if (!errors.length && doc.Document === 'Certificate') {
+    try { prepareCertificate_(doc,data,email); }
+    catch (err) { errors.push(err.message); }
+  }
   const needsApproval = approval === 'NEVER' ? false : approval === 'ABOVE' ? total > Number(doc['Threshold'] || 0) : true;
   return { errors: errors, data: data, lc: lc, typeName: typeName, code: code, needsApproval: needsApproval };
 }
-

@@ -12,7 +12,7 @@ function rebuildForm() {
   // First to last: the branching question must go before the sections it points to.
   form.getItems().forEach(i => form.deleteItem(i));
   form.setCollectEmail(true).setAllowResponseEdits(false)
-    .setDescription('Fill this in to receive your document as PDF and Word. The number and any totals are generated for you.')
+    .setDescription('Certificates are delivered as PDFs. Other formats depend on the document type.')
     .setConfirmationMessage('Received. Check your email: you will get the document, an approval notice, or a list of what to fix.');
   form.addListItem().setTitle(Q.lc).setChoiceValues(rows_('LCs').map(r => r['LC'])).setRequired(true);
   form.addListItem().setTitle(Q.dept).setChoiceValues(rows_('Departments').map(r => r['Dept / Project'])).setRequired(true);
@@ -39,4 +39,3 @@ function rebuildForm() {
   try { if (!form.isPublished()) form.setPublished(true); } // newer forms start unpublished
   catch (err) { Logger.log('Open the form and press Publish yourself: ' + err.message); }
 }
-

@@ -62,8 +62,7 @@ function setup() {
     ['Invoice', 'Billing address', 'BILL_ADDRESS', 'PARAGRAPH', 'NO', ''],
     ['Invoice', 'Invoice items', 'ITEMS', 'ITEMS', 'YES', 'One per line: description | quantity | unit price. Example: Sponsorship Gold | 1 | 2.500.000. The total is calculated for you.'],
     ['Invoice', 'Payment due date', 'DUE_DATE', 'DATE', 'YES', ''],
-    ['Certificate', 'Recipient names', 'RECIPIENT', 'NAMES', 'YES', 'One name per line, spelled exactly as it should print. Up to ' + MAX_NAMES + '.'],
-    ['Certificate', 'Recipient role', 'ROLE', 'TEXT', 'YES', 'For example: Participant, Speaker'],
+    ...certificateFields_(),
     ['Certificate', 'Event name', 'EVENT_NAME', 'TEXT', 'YES', ''],
     ['Certificate', 'Event date', 'EVENT_DATE', 'DATE', 'YES', ''],
     ['Other letter', 'Type of Letter', 'TYPE_OF_LETTER', 'LETTER_TYPE', 'YES', ''],
@@ -74,11 +73,11 @@ function setup() {
   seed_('Documents', [
     ['LoA', 'LOA', '', 'ALWAYS', '', 'YES', 'SINGLE'],
     ['Invoice', 'INV', '', 'ABOVE', '1000000', 'YES', 'SINGLE'],
-    ['Certificate', 'CERTIFICATE', '', 'NEVER', '', 'YES', 'PER_NAME'],
+    ['Certificate', 'CERTIFICATE', '', 'NEVER', '', 'NO', 'PER_NAME'],
     ['Other letter', '', '', 'NEVER', '', 'YES', 'SINGLE']
   ]);
   // Fill in only what is still blank, so running setup again never overwrites your settings.
-  rows_('Documents').filter(d => !d['Template ID']).forEach(d => update_('Documents', 'Document', d['Document'], { 'Template ID': starterTemplate_(d['Document']) }));
+  rows_('Documents').filter(d => d.Document !== 'Certificate' && !d['Template ID']).forEach(d => update_('Documents', 'Document', d['Document'], { 'Template ID': starterTemplate_(d['Document']) }));
   if (!settings_().ADMIN_EMAIL) update_('Settings', 'Key', 'ADMIN_EMAIL', { 'Value': me });
 
   let formId = props.getProperty('FORM_ID');
@@ -90,7 +89,7 @@ function setup() {
   rebuildForm();
   update_('Settings', 'Key', 'FORM_URL', { 'Value': FormApp.openById(formId).getPublishedUrl() });
 
-  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.getProjectTriggers().filter(t => ['onFormSubmitted','processQueue'].includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('onFormSubmitted').forForm(formId).onFormSubmit().create();
   ScriptApp.newTrigger('processQueue').timeBased().everyMinutes(1).create();
 
@@ -104,4 +103,3 @@ function setup() {
   log_(me, 'SETUP', '', '', 'Setup finished');
   Logger.log('Form to share: ' + FormApp.openById(formId).getPublishedUrl());
 }
-

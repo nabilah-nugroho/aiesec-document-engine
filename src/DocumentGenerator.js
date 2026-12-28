@@ -5,15 +5,24 @@ function makeDocument_(doc, request) {
   let copy = null;
   try {
     const type = rows_('Documents').find(d => d['Document'] === request['Document']);
-    if (!type || !type['Template ID']) throw new Error('No template is set for ' + request['Document']);
+    const certificate = request.Document === 'Certificate';
+    const templateId = certificate ? JSON.parse(request.Data).SNAPSHOT_ID : type && type['Template ID'];
+    if (!templateId) throw new Error('No template is set for ' + request['Document']);
     const number = assignNumber_(doc, request);
     const name = (number.replace(/\//g, '-') + ' - ' + doc['Subject']).replace(/[\\/:*?"<>|\n]/g, ' ').slice(0, 140);
     const folder = folderFor_(request);
 
-    copy = DriveApp.getFileById(type['Template ID']).makeCopy('WORKING ' + name, folder);
-    fillTemplate_(copy.getId(), valuesFor_(doc, request, number));
-    const out = { 'PDF': saveFile_(folder, exportDoc_(copy.getId(), 'pdf', MimeType.PDF), name + '.pdf'), 'DOCX': '' };
-    if (type['Send DOCX'] === 'YES') out['DOCX'] = saveFile_(folder, exportDoc_(copy.getId(), 'docx', DOCX_MIME), name + '.docx');
+    copy = DriveApp.getFileById(templateId).makeCopy('WORKING ' + name, folder);
+    const values = valuesFor_(doc, request, number);
+    let pdf;
+    if (certificate) {
+      pdf = certificatePdf_(copy.getId(), values);
+    } else {
+      fillTemplate_(copy.getId(), values);
+      pdf = exportDoc_(copy.getId(), 'pdf', MimeType.PDF);
+    }
+    const out = { PDF: saveFile_(folder, pdf, name + '.pdf'), DOCX: '' };
+    if (!certificate && type['Send DOCX'] === 'YES') out['DOCX'] = saveFile_(folder, exportDoc_(copy.getId(), 'docx', DOCX_MIME), name + '.docx');
 
     update_('Register', 'Doc ID', id, { 'Status': 'DONE', 'PDF': out.PDF, 'DOCX': out.DOCX, 'Error': '' });
     log_('system', 'DOCUMENT_CREATED', request['Request ID'], id, number);
@@ -29,6 +38,7 @@ function makeDocument_(doc, request) {
 function valuesFor_(doc, request, number) {
   const d = parseDate_(request['Signing Date']), data = JSON.parse(request['Data']), v = {};
   Object.keys(data).forEach(k => { v[k] = Array.isArray(data[k]) ? doc['Subject'] : data[k]; });
+  if (request.Document === 'Certificate') certificateValues_(doc,data,v);
   return Object.assign(v, {
     NUMBER: number, LC: request['LC'], DEPT: request['Dept / Project'], PIC: request['PIC'], TYPE_OF_LETTER: request['Type of Letter'],
     SIGNING_DATE: dateText_(d, 'EN'), SIGNING_DATE_ID: dateText_(d, 'ID')
@@ -80,4 +90,3 @@ function folderFor_(request) {
   });
   return f;
 }
-

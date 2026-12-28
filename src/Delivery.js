@@ -17,7 +17,7 @@ function deliverFinished_() {
     if (!ready.length) return;
     if (MailApp.getRemainingDailyQuota() < 1) return; // stays APPROVED and is sent when quota returns
     const folder = folderFor_(r), numbers = ready[0]['Numbering'] + (ready.length > 1 ? ' to ' + ready[ready.length - 1]['Numbering'] : '');
-    const note = '\n\nThe PDF is the official version. The Word file is for layout changes only: do not change the number, names, amounts or clauses. If those are wrong, submit a new request.';
+    const note = r.Document === 'Certificate' ? '\nCertificates are provided as PDFs.' : '\n\nThe PDF is the official version. The Word file is for layout changes only: do not change the number, names, amounts or clauses. If those are wrong, submit a new request.';
     if (ready.length <= Number(cfg.MAX_ATTACHMENTS || 10)) {
       const files = [], it = folder.getFiles();
       while (it.hasNext()) files.push(it.next().getBlob());
@@ -30,4 +30,3 @@ function deliverFinished_() {
     log_('system', 'DELIVERED', id, '', ready.length + ' document(s)');
   });
 }
-

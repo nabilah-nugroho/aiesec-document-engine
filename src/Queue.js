@@ -3,7 +3,7 @@
 function queueDocuments_(requestId) { // call inside a lock
   const r = rows_('Requests').find(x => x['Request ID'] === requestId), data = JSON.parse(r['Data']);
   const mode = rows_('Documents').find(d => d['Document'] === r['Document'])['Mode'];
-  const listKey = Object.keys(data).find(k => Array.isArray(data[k]));
+  const listKey = r.Document === 'Certificate' ? 'RECIPIENT' : Object.keys(data).find(k => Array.isArray(data[k]));
   const subjects = mode === 'PER_NAME' && listKey ? data[listKey] : [data.PARTNER_NAME || data.BILL_TO || data.SUBJECT || r['PIC']];
   appendMany_('Register', subjects.map((s, i) => ({
     'Doc ID': requestId + '-' + String(i + 1).padStart(3, '0'), 'Request ID': requestId, 'LC': r['LC'], 'Type of Letter': r['Type of Letter'],
@@ -32,4 +32,3 @@ function processQueue() {
     props.deleteProperty('WORKER_LEASE');
   }
 }
-
