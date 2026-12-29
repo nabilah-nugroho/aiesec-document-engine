@@ -2,6 +2,8 @@
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Document Engine')
+    .addItem('Import letter templates from a Drive folder', 'importTemplates')
+    .addItem('Sync form questions from templates', 'syncFields')
     .addItem('Rebuild form from sheets', 'rebuildForm')
     .addItem('Check approvals and process queue now', 'runNow')
     .addItem('Create or update approval sheets', 'setupApprovalSheets')

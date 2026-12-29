@@ -16,7 +16,10 @@ function handleResponse_(response) {
   const responseId = response.getId();
   const email = String(response.getRespondentEmail() || '').trim().toLowerCase();
   const answers = {};
-  response.getItemResponses().forEach(ir => { answers[ir.getItem().getTitle()] = String(ir.getResponse() || '').trim(); });
+  response.getItemResponses().forEach(ir => {
+    const value = String(ir.getResponse() || '').trim();
+    if (value) answers[ir.getItem().getTitle()] = value; // other sections repeat titles, so a blank must not overwrite
+  });
 
   const checked = validate_(answers, email);
   const cfg = settings_();

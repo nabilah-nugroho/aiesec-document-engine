@@ -39,6 +39,8 @@ function valuesFor_(doc, request, number) {
   const d = parseDate_(request['Signing Date']), data = JSON.parse(request['Data']), v = {};
   Object.keys(data).forEach(k => { v[k] = Array.isArray(data[k]) ? doc['Subject'] : data[k]; });
   if (request.Document === 'Certificate') certificateValues_(doc,data,v);
+  const signed = { Date: dateText_(d, 'EN'), Date_ID: dateText_(d, 'ID'), LC_Full_Name: request['LC'] };
+  Object.keys(signed).forEach(k => { if (!(k in v)) v[k] = signed[k]; }); // a Fields row of the same name wins
   return Object.assign(v, {
     NUMBER: number, LC: request['LC'], DEPT: request['Dept / Project'], PIC: request['PIC'], TYPE_OF_LETTER: request['Type of Letter'],
     SIGNING_DATE: dateText_(d, 'EN'), SIGNING_DATE_ID: dateText_(d, 'ID')
@@ -48,6 +50,8 @@ function valuesFor_(doc, request, number) {
 function fillTemplate_(docId, values) {
   const doc = DocumentApp.openById(docId);
   const parts = [doc.getBody(), doc.getHeader(), doc.getFooter()].filter(Boolean);
+  const own = ownNumber_((parts.map(p => p.getText()).join('\n').match(/<<[^<>]*>>/g) || []).map(t => t.slice(2, -2)));
+  if (own && !(own in values)) values = Object.assign({ [own]: values.NUMBER }, values);
   parts.forEach(part => {
     Object.keys(values).forEach(key => {
       const value = String(values[key]) || ' ';

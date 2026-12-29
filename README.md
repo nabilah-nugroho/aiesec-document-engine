@@ -118,6 +118,16 @@ If the form still asks for **Recipient names** and **Recipient role**, finish ou
 
 If the project still approves requests through emailed links, push this version and run `setupApprovalSheets()` once. It restores missing headings, adds `LCs → Approval Sheet`, creates one file per LC plus an admin file, shares them, and reinstalls the triggers. If the log says it is not finished, run it again. Requests that are already waiting move to the new sheets automatically. Then archive the old web app under **Deploy → Manage deployments**.
 
+## Letter templates and form questions
+
+Write placeholders as `<<Recipient_Full_Name>>`. To register many letters at once, put the `.docx` files or Google Docs in one Drive folder and choose **Document Engine → Import letter templates from a Drive folder**. It converts them and fills in `Documents`, taking each code and approval rule from `LetterTypes`. For a single letter, add its row yourself. Then choose **Document Engine → Sync form questions from templates**. It rewrites that letter's `Fields` rows from its placeholders and rebuilds the form. Rows that still have a placeholder keep your edits. Run it again whenever a template changes.
+
+A large form can take several runs to build. It continues by itself about a minute after each pause and stays closed to responses until `FORM_BUILT` appears in `AuditLog`.
+
+These are filled automatically and never asked: the letter's number (`<<NUMBER>>`, or `<<Letter_Number>>`, `<<Addendum_Number>>`, `<<Contract_Number>>`, `<<Invoice_Number>>`, whichever comes first in that list), the signing date (`<<Date>>`, `<<SIGNING_DATE>>`), `<<LC>>`, `<<LC_Full_Name>>`, `<<DEPT>>`, `<<PIC>>` and `<<TYPE_OF_LETTER>>`.
+
+Item tables are not repeated: each item placeholder takes one answer. An `ABOVE` approval rule needs an `ITEMS` field to calculate the total; without one, every request asks for approval.
+
 ## How approvals work
 
 1. A request that needs approval is added to the LC's own spreadsheet file, and the approvers get an email with its link.
@@ -135,7 +145,7 @@ If the project still approves requests through emailed links, push this version 
 |---|---|
 | Admin email, form URL, attachment limit | `Settings` |
 | Approvers, allowed requesters, and approval sheet links | `LCs` |
-| Departments, letter types, and form questions | `Departments`, `LetterTypes`, `Fields` |
+| Departments, letter types, and form questions (see [Sync](#letter-templates-and-form-questions)) | `Departments`, `LetterTypes`, `Fields` |
 | Templates, approval rules, and output formats | `Documents`. Certificates use the Slides link from each submission. |
 | Request status and reason | `Requests` → Status and Reason |
 | Document number, files, and errors | `Register` → Numbering, PDF, DOCX, Error |
